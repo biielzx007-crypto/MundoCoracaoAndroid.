@@ -32,10 +32,18 @@ jobs:
           unzip -q MundoCoracaoAndroid.zip -d projeto
 
       - name: Compilar APK
-        run: gradle -p projeto assembleDebug
+        run: |
+  ROOT_DIR=$(find projeto -type f \( -name settings.gradle -o -name settings.gradle.kts \) -printf '%h\n' | head -n 1)
+  if [ -z "$ROOT_DIR" ]; then
+    echo "Não encontrei o projeto Gradle"
+    find projeto -maxdepth 4 -type f
+    exit 1
+  fi
+  gradle -p "$ROOT_DIR" assembleDebug
 
       - name: Disponibilizar APK
         uses: actions/upload-artifact@v4
         with:
+  
           name: Mundo-Coracao-APK
           path: projeto/**/build/outputs/apk/debug/*.apk
