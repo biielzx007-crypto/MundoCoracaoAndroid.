@@ -1,3 +1,4 @@
+
 name: Build APK
 
 on:
@@ -27,23 +28,23 @@ jobs:
           gradle-version: '8.7'
 
       - name: Extrair projeto
+        id: extrair
         run: |
-          mkdir projeto
+          mkdir -p projeto
           unzip -q MundoCoracaoAndroid.zip -d projeto
+          ROOT=$(dirname "$(find projeto -type f \( -name settings.gradle -o -name settings.gradle.kts \) -print -quit)")
+          if [ ! -f "$ROOT/settings.gradle" ] && [ ! -f "$ROOT/settings.gradle.kts" ]; then
+            echo "Não encontrei o projeto Gradle dentro do ZIP."
+            exit 1
+          fi
+          echo "project_dir=$ROOT" >> "$GITHUB_OUTPUT"
 
       - name: Compilar APK
-        run: |
-  ROOT_DIR=$(find projeto -type f \( -name settings.gradle -o -name settings.gradle.kts \) -printf '%h\n' | head -n 1)
-  if [ -z "$ROOT_DIR" ]; then
-    echo "Não encontrei o projeto Gradle"
-    find projeto -maxdepth 4 -type f
-    exit 1
-  fi
-  gradle -p "$ROOT_DIR" assembleDebug
+        run: gradle -p "${{ steps.extrair.outputs.project_dir }}" assembleDebug
 
       - name: Disponibilizar APK
         uses: actions/upload-artifact@v4
         with:
-  
           name: Mundo-Coracao-APK
           path: projeto/**/build/outputs/apk/debug/*.apk
+          if-no-files-found: error
